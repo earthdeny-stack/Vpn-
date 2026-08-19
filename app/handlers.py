@@ -10,11 +10,13 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import BufferedInputFile, CallbackQuery, ErrorEvent, Message
+from telethon.errors import RPCError
 
 from .ai import GeminiAnalyzer
 from .charts import metrics_chart
 from .config import Settings
 from .db import Database
+from .favorites import FavoritesService
 from .keyboards import admin_menu, catalog_keyboard, continue_menu, main_menu
 from .states import Access, AdminAddSource, AdminClose, AdminInvite, Submission
 from .utils import make_invite_code, parse_provider_list, safe_username
@@ -149,8 +151,9 @@ async def catalog(call: CallbackQuery, container: dict) -> None:
 
 
 @router.callback_query(F.data.startswith("claim:"))
-async def claim(call: CallbackQuery, bot: Bot, container: dict) -> None:
+async def claim(call: CallbackQuery, container: dict) -> None:
     db, settings, _ = deps(container)
+    favorites: FavoritesService = container["favorites"]
     if not await ensure_callback_access(call, db, settings):
         return
     try:
@@ -164,7 +167,7 @@ async def claim(call: CallbackQuery, bot: Bot, container: dict) -> None:
         return
 
     username = safe_username(call.from_user.username, call.from_user.id)
-    if settings.favorites_chat_id and source.get("favorites_message_id"):
+    if favorites.enabled and source.get("favorites_message_id"):
         card = (
             f"<b>VPN-вариант #{source_id}</b>\n"
             f"Тип: <code>{html.escape(source['kind'])}</code>\n"
@@ -172,10 +175,9 @@ async def claim(call: CallbackQuery, bot: Bot, container: dict) -> None:
             f"❌ Использовал: {html.escape(username)}"
         )
         try:
-            await bot.edit_message_text(
-                card, chat_id=settings.favorites_chat_id, message_id=source["favorites_message_id"]
-            )
-        except TelegramAPIError as exc:  # Mirroring must not undo an already atomic claim.
+            await favorites.edit(source["favorites_message_id"], card)
+        except (TelegramAPIError, RPCError, RuntimeError) as exc:
+            # Mirroring must not undo an already atomic claim.
             logger.warning("Could not edit favorites message: %s", exc)
             await db.event("error", call.from_user.id, "favorites_edit_failed")
 
@@ -206,8 +208,16 @@ async def submit_prompt(call: CallbackQuery, state: FSMContext, container: dict)
     await call.answer()
 
 
-async def mirror_source(bot: Bot, settings: Settings, db: Database, source_id: int, kind: str, value: str, submitter: str, note: str | None) -> None:
-    if not settings.favorites_chat_id:
+async def mirror_source(
+    favorites: FavoritesService,
+    db: Database,
+    source_id: int,
+    kind: str,
+    value: str,
+    submitter: str,
+    note: str | None,
+) -> None:
+    if not favorites.enabled:
         return
     text = (
         f"<b>VPN-вариант #{source_id}</b>\n"
@@ -218,13 +228,15 @@ async def mirror_source(bot: Bot, settings: Settings, db: Database, source_id: i
     )
     if note:
         text += f"\nAI: <i>{html.escape(note)}</i>"
-    sent = await bot.send_message(settings.favorites_chat_id, text)
-    await db.set_favorites_message(source_id, sent.message_id)
+    message_id = await favorites.send(text)
+    if message_id is not None:
+        await db.set_favorites_message(source_id, message_id)
 
 
 @router.message(Submission.provider)
-async def receive_submission(message: Message, state: FSMContext, bot: Bot, container: dict) -> None:
+async def receive_submission(message: Message, state: FSMContext, container: dict) -> None:
     db, settings, analyzer = deps(container)
+    favorites: FavoritesService = container["favorites"]
     parsed_items = parse_provider_list(message.text or "")
     if not parsed_items:
         await message.answer(
@@ -238,10 +250,10 @@ async def receive_submission(message: Message, state: FSMContext, bot: Bot, cont
         note = await analyzer.analyze(parsed.value) if len(parsed_items) == 1 else None
         try:
             await mirror_source(
-                bot, settings, db, source_id, parsed.kind, parsed.value,
+                favorites, db, source_id, parsed.kind, parsed.value,
                 safe_username(message.from_user.username, message.from_user.id), note,
             )
-        except TelegramAPIError as exc:
+        except (TelegramAPIError, RPCError, RuntimeError) as exc:
             logger.warning("Could not mirror source: %s", exc)
             await db.event("error", message.from_user.id, "favorites_send_failed")
     await state.clear()
@@ -300,8 +312,9 @@ async def admin_add_prompt(call: CallbackQuery, state: FSMContext, container: di
 
 
 @router.message(AdminAddSource.source)
-async def admin_add_receive(message: Message, state: FSMContext, bot: Bot, container: dict) -> None:
+async def admin_add_receive(message: Message, state: FSMContext, container: dict) -> None:
     db, settings, analyzer = deps(container)
+    favorites: FavoritesService = container["favorites"]
     if message.from_user.id != settings.admin_id:
         return
     parsed_items = parse_provider_list(message.text or "")
@@ -315,9 +328,9 @@ async def admin_add_receive(message: Message, state: FSMContext, bot: Bot, conta
         note = await analyzer.analyze(parsed.value) if len(parsed_items) == 1 else None
         try:
             await mirror_source(
-                bot, settings, db, source_id, parsed.kind, parsed.value, "Администратор", note
+                favorites, db, source_id, parsed.kind, parsed.value, "Администратор", note
             )
-        except TelegramAPIError as exc:
+        except (TelegramAPIError, RPCError, RuntimeError) as exc:
             logger.warning("Could not mirror admin source: %s", exc)
             await db.event("error", message.from_user.id, "favorites_send_failed")
     await state.clear()

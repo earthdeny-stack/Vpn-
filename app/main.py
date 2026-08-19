@@ -8,7 +8,10 @@ from aiogram.enums import ParseMode
 from .ai import GeminiAnalyzer
 from .config import Settings
 from .db import Database
+from .favorites import FavoritesService
 from .handlers import router
+
+logger = logging.getLogger(__name__)
 
 
 async def main() -> None:
@@ -21,16 +24,22 @@ async def main() -> None:
     await db.init(settings.admin_id)
 
     bot = Bot(settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
-    dispatcher = Dispatcher()
-    dispatcher.include_router(router)
-    container = {
-        "db": db,
-        "settings": settings,
-        "ai": GeminiAnalyzer(settings.gemini_api_key, settings.gemini_model),
-    }
+    favorites = FavoritesService(bot, settings)
     try:
+        await favorites.connect()
+        logger.info("Favorites storage mode: %s", favorites.mode)
+
+        dispatcher = Dispatcher()
+        dispatcher.include_router(router)
+        container = {
+            "db": db,
+            "settings": settings,
+            "ai": GeminiAnalyzer(settings.gemini_api_key, settings.gemini_model),
+            "favorites": favorites,
+        }
         await dispatcher.start_polling(bot, container=container)
     finally:
+        await favorites.close()
         await bot.session.close()
 
 

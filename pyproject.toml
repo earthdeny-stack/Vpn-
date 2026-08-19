@@ -9,6 +9,7 @@ dependencies = [
   "httpx>=0.27,<1",
   "matplotlib>=3.9,<4",
   "pydantic-settings>=2.5,<3",
+  "telethon>=1.36,<2",
 ]
 
 [project.optional-dependencies]

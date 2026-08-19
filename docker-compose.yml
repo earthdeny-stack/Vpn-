@@ -7,6 +7,7 @@ services:
       - bot-data:/data
     environment:
       DATABASE_PATH: /data/vpn_bot.db
+      TELEGRAM_SESSION_PATH: /data/telegram-account
 
 volumes:
   bot-data:
