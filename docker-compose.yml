@@ -1,0 +1,12 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    volumes:
+      - bot-data:/data
+    environment:
+      DATABASE_PATH: /data/vpn_bot.db
+
+volumes:
+  bot-data:
