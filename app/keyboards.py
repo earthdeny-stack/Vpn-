@@ -17,7 +17,23 @@ def continue_menu() -> InlineKeyboardMarkup:
         inline_keyboard=[
             [InlineKeyboardButton(text="⭐ Вариант из базы", callback_data="catalog")],
             [InlineKeyboardButton(text="➕ Предложить свой", callback_data="submit")],
-            [InlineKeyboardButton(text="« В меню", callback_data="menu")],
+            [InlineKeyboardButton(text="‹ Назад", callback_data="menu")],
+        ]
+    )
+
+
+def back_to_continue() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="‹ Назад", callback_data="continue")],
+        ]
+    )
+
+
+def back_to_menu() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(
+        inline_keyboard=[
+            [InlineKeyboardButton(text="‹ Назад", callback_data="menu")],
         ]
     )
 

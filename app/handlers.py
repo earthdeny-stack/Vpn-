@@ -9,7 +9,13 @@ from aiogram import Bot, F, Router
 from aiogram.exceptions import TelegramAPIError
 from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
-from aiogram.types import BufferedInputFile, CallbackQuery, ErrorEvent, Message
+from aiogram.types import (
+    BufferedInputFile,
+    CallbackQuery,
+    ErrorEvent,
+    InlineKeyboardMarkup,
+    Message,
+)
 from telethon.errors import RPCError
 
 from .ai import GeminiAnalyzer
@@ -17,7 +23,14 @@ from .charts import metrics_chart
 from .config import Settings
 from .db import Database
 from .favorites import FavoritesService
-from .keyboards import admin_menu, catalog_keyboard, continue_menu, main_menu
+from .keyboards import (
+    admin_menu,
+    back_to_continue,
+    back_to_menu,
+    catalog_keyboard,
+    continue_menu,
+    main_menu,
+)
 from .states import Access, AdminAddSource, AdminClose, AdminInvite, Submission
 from .utils import make_invite_code, parse_provider_list, safe_username
 
@@ -38,6 +51,14 @@ def deps(container: dict) -> tuple[Database, Settings, GeminiAnalyzer]:
 
 async def show_menu(target: Message, settings: Settings) -> None:
     await target.answer(WELCOME, reply_markup=main_menu(target.from_user.id == settings.admin_id))
+
+
+async def replace_window(
+    message: Message, text: str, reply_markup: InlineKeyboardMarkup
+) -> Message:
+    """Delete the previous bot window and send a fresh one in the same chat."""
+    await message.delete()
+    return await message.answer(text, reply_markup=reply_markup)
 
 
 async def ensure_callback_access(call: CallbackQuery, db: Database, settings: Settings) -> bool:
@@ -90,8 +111,10 @@ async def menu_callback(call: CallbackQuery, state: FSMContext, container: dict)
     if not await ensure_callback_access(call, db, settings):
         return
     await state.clear()
-    await call.message.edit_text(WELCOME, reply_markup=main_menu(call.from_user.id == settings.admin_id))
     await call.answer()
+    await replace_window(
+        call.message, WELCOME, main_menu(call.from_user.id == settings.admin_id)
+    )
 
 
 @router.callback_query(F.data == "profile")
@@ -116,22 +139,24 @@ async def profile(call: CallbackQuery, container: dict) -> None:
             marker = "⚫"
         value = html.escape(trial["value"])
         lines.append(f"\n{marker} <b>Trial #{trial['id']}</b> — {remain}\n<code>{value}</code>")
-    await call.message.edit_text("\n".join(lines), reply_markup=main_menu(call.from_user.id == settings.admin_id))
     await call.answer()
+    await replace_window(call.message, "\n".join(lines), back_to_menu())
 
 
 @router.callback_query(F.data == "continue")
-async def continue_flow(call: CallbackQuery, container: dict) -> None:
+async def continue_flow(call: CallbackQuery, state: FSMContext, container: dict) -> None:
     db, settings, _ = deps(container)
     if not await ensure_callback_access(call, db, settings):
         return
-    await call.message.edit_text(
+    await state.clear()
+    await call.answer()
+    await replace_window(
+        call.message,
         "<b>🚀 Выберите способ</b>\n\n"
         "Возьмите свободный вариант из базы или пришлите свой <code>@bot</code>, "
         "Telegram deep-link либо реферальную ссылку.",
-        reply_markup=continue_menu(),
+        continue_menu(),
     )
-    await call.answer()
 
 
 @router.callback_query(F.data == "catalog")
@@ -143,11 +168,13 @@ async def catalog(call: CallbackQuery, container: dict) -> None:
     if not sources:
         await call.answer("Свободных вариантов пока нет.", show_alert=True)
         return
-    await call.message.edit_text(
-        "<b>⭐ Доступные варианты</b>\n\nВыберите один. Получение атомарное: один вариант — одному пользователю.",
-        reply_markup=catalog_keyboard(sources),
-    )
     await call.answer()
+    await replace_window(
+        call.message,
+        "<b>⭐ Доступные варианты</b>\n\n"
+        "Выберите один. Получение атомарное: один вариант — одному пользователю.",
+        catalog_keyboard(sources),
+    )
 
 
 @router.callback_query(F.data.startswith("claim:"))
@@ -182,15 +209,16 @@ async def claim(call: CallbackQuery, container: dict) -> None:
             await db.event("error", call.from_user.id, "favorites_edit_failed")
 
     value = html.escape(source["value"])
-    await call.message.edit_text(
+    await call.answer("Готово")
+    await replace_window(
+        call.message,
         f"<b>✅ Вариант закреплён</b>\n\n"
         f"Trial: <b>#{trial_id}</b>\nСрок учёта: <b>{settings.trial_duration_hours} ч.</b>\n\n"
         f"<b>Ссылка / ключ:</b>\n<code>{value}</code>\n\n"
         "Если провайдер требует вступления в канал, Telegram покажет это при открытии. "
         "Бот не вступает в каналы от имени вашего аккаунта.",
-        reply_markup=main_menu(call.from_user.id == settings.admin_id),
+        back_to_menu(),
     )
-    await call.answer("Готово")
 
 
 @router.callback_query(F.data == "submit")
@@ -199,13 +227,15 @@ async def submit_prompt(call: CallbackQuery, state: FSMContext, container: dict)
     if not await ensure_callback_access(call, db, settings):
         return
     await state.set_state(Submission.provider)
-    await call.message.edit_text(
+    await call.answer()
+    await replace_window(
+        call.message,
         "<b>➕ Предложить вариант</b>\n\n"
         "Отправьте одним сообщением <code>@vpn_bot</code>, ссылку вида "
         "<code>https://t.me/bot?start=ref</code>, обычную реферальную ссылку или ключ подписки.\n\n"
-        "Не отправляйте пароль Telegram, session-файл или код входа."
+        "Не отправляйте пароль Telegram, session-файл или код входа.",
+        back_to_continue(),
     )
-    await call.answer()
 
 
 async def mirror_source(
