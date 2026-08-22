@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест по блюдам — Детский дворик</title>
+<style>
+  :root{
+    --bg1:#1e1b2e;
+    --bg2:#2a1f3d;
+    --card:#ffffff;
+    --ink:#2b2337;
+    --muted:#7a7288;
+    --accent:#e8542e;
+    --accent2:#f2a53a;
+    --ok:#2e9e63;
+    --bad:#d64545;
+    --brand:#b54b2b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:"Segoe UI",Roboto,Arial,Helvetica,sans-serif;
+    background:linear-gradient(135deg,var(--bg1),var(--bg2));
+    min-height:100vh;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    align-items:flex-start;
+    padding:22px 14px 60px;
+  }
+  .wrap{width:100%;max-width:640px}
+  header{
+    color:#fff;text-align:center;margin-bottom:20px;
+  }
+  header .logo{
+    display:inline-flex;align-items:center;gap:10px;
+    background:rgba(255,255,255,.08);
+    border:1px solid rgba(255,255,255,.15);
+    padding:8px 16px;border-radius:30px;font-size:14px;font-weight:600;
+    letter-spacing:.3px;margin-bottom:14px;
+  }
+  header .logo span{color:var(--accent2)}
+  header h1{font-size:26px;font-weight:800;line-height:1.2}
+  header p{color:#d7d2e6;margin-top:6px;font-size:15px}
+
+  .card{
+    background:var(--card);border-radius:20px;
+    box-shadow:0 18px 45px rgba(0,0,0,.35);
+    overflow:hidden;
+  }
+  .card-in{padding:24px 22px 26px}
+
+  .step{display:none}
+  .step.active{display:block}
+
+  /* Section chooser */
+  .sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .sec{
+    background:linear-gradient(160deg,#fff,#fbeff0);
+    border:2px solid #f3dcd4;
+    border-radius:16px;padding:18px 14px;text-align:center;cursor:pointer;
+    transition:transform .12s ease, box-shadow .12s ease;
+  }
+  .sec:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,.12)}
+  .sec .em{font-size:30px}
+  .sec .t{font-weight:800;font-size:16px;margin-top:8px}
+  .sec .d{font-size:12.5px;color:var(--muted);margin-top:4px}
+  .sec .n{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--brand);background:#fbe4db;padding:4px 10px;border-radius:20px}
+  .sec.full{grid-column:1 / -1}
+  .brand{
+    margin-top:20px;text-align:center;font-size:13px;color:#fff;
+  }
+  .brand a{color:var(--accent2);text-decoration:none}
+
+  /* progress */
+  .progress-wrap{margin-bottom:16px}
+  .progress-row{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);margin-bottom:7px}
+  .progress-bar{height:9px;background:#eee;border-radius:10px;overflow:hidden}
+  .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0%;transition:width .3s ease}
+  .q-meta{font-size:12.5px;font-weight:700;color:var(--brand);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+
+  .dish{
+    background:linear-gradient(160deg,#fff6f0,#fdeee7);
+    border:1px solid #f6d9cd;border-radius:14px;
+    padding:16px 16px 14px;margin-bottom:16px;
+  }
+  .dish h2{font-size:22px;font-weight:800;color:#3c2f2b}
+  .dish .compo{font-size:13.5px;color:#7c6d66;margin-top:8px;line-height:1.5}
+  .dish .price{display:inline-block;margin-top:10px;font-weight:800;color:var(--brand);background:#fff;border:1px solid #f0d0c2;padding:3px 12px;border-radius:20px;font-size:14px}
+  .question-text{font-size:16px;font-weight:700;margin-bottom:14px;color:var(--ink)}
+
+  .opts{display:grid;gap:10px}
+  .opt{
+    border:2px solid #e9e2ee;background:#fff;border-radius:13px;
+    padding:14px 16px;font-size:16px;font-weight:700;color:var(--ink);
+    cursor:pointer;text-align:left;display:flex;align-items:center;gap:12px;
+    transition:border-color .12s, background .12s;
+  }
+  .opt:hover{border-color:var(--accent);background:#fff7f2}
+  .opt .key{
+    width:30px;height:30px;flex-shrink:0;border-radius:50%;
+    background:#f0ebf4;color:#6b5f7a;display:flex;align-items:center;justify-content:center;
+    font-size:14px;font-weight:800;
+  }
+  .opt.correct{border-color:var(--ok);background:#e8f7ee}
+  .opt.correct .key{background:var(--ok);color:#fff}
+  .opt.wrong{border-color:var(--bad);background:#fdeaea}
+  .opt.wrong .key{background:var(--bad);color:#fff}
+  .opt.dim{opacity:.55;pointer-events:none}
+  .opt.disabled{pointer-events:none}
+
+  .feedback{
+    margin-top:14px;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.5;
+    display:none;
+  }
+  .feedback.show{display:block}
+  .feedback.good{background:#e8f7ee;color:#1f6b45;border:1px solid #bfe6ce}
+  .feedback.bad{background:#fdeaea;color:#8f3232;border:1px solid #f0c6c6}
+
+  .actions{display:flex;gap:10px;margin-top:18px}
+  .btn{
+    border:none;border-radius:12px;padding:14px 18px;font-size:15px;font-weight:800;
+    cursor:pointer;flex:1;
+  }
+  .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#fff}
+  .btn.ghost{background:#f0ebf4;color:#6b5f7a}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+
+  /* result */
+  .result-center{text-align:center}
+  .score-ring{
+    width:150px;height:150px;margin:8px auto 6px;background:#f0ebf4;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .score-ring .inner{font-size:40px;font-weight:800;color:var(--brand)}
+  .score-ring .inner small{display:block;font-size:14px;font-weight:600;color:var(--muted)}
+  .verdict{font-size:20px;font-weight:800;margin-top:6px}
+  .verdict-sub{color:var(--muted);font-size:14px;margin-top:6px}
+  .stats{display:flex;gap:12px;justify-content:center;margin:18px 0}
+  .stat{flex:1;background:#faf6f4;border:1px solid #eee2dc;border-radius:12px;padding:12px}
+  .stat .v{font-size:24px;font-weight:800;color:var(--ink)}
+  .stat .l{font-size:12px;color:var(--muted)}
+
+  .review-list{text-align:left;margin-top:16px;border-top:1px solid #eee;padding-top:14px;display:none}
+  .review-list.show{display:block}
+  .review-list h3{font-size:14px;margin-bottom:8px}
+  .rv{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #eee;font-size:13.5px}
+  .rv .st{width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:1px}
+  .rv .ok{background:var(--ok)}
+  .rv .no{background:var(--bad)}
+  .rv .nm{font-weight:700}
+  .rv .ans{color:var(--muted);font-size:12.5px;margin-top:2px}
+
+  footer{text-align:center;color:#cfc9dd;font-size:12px;margin-top:24px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🍣 Детский дворик <span>•</span> тест по блюдам</div>
+    <h1>Знаток меню</h1>
+    <p>Определи, к какой категории относится каждое блюдо</p>
+  </header>
+
+  <!-- STEP: Choose section -->
+  <div class="step active" id="step-choose">
+    <div class="card"><div class="card-in">
+      <div class="sec-grid">
+        <div class="sec" data-sec="rolly">
+          <div class="em">🍣</div><div class="t">Роллы</div>
+          <div class="d">Запеченный / Темпура / Холодный</div>
+          <div class="n">10 вопросов</div>
+        </div>
+        <div class="sec" data-sec="salaty">
+          <div class="em">🥗</div><div class="t">Салаты</div>
+          <div class="d">Холодный / Теплый / Суши салат</div>
+          <div class="n">10 вопросов</div>
+        </div>
+        <div class="sec" data-sec="fast">
+          <div class="em">🍕</div><div class="t">Пиццы и твистеры</div>
+          <div class="d">Что это за блюдо?</div>
+          <div class="n">10 вопросов</div>
+        </div>
+        <div class="sec full" data-sec="mixed">
+          <div class="em">🎯</div><div class="t">Все блюда · смешанный тест</div>
+          <div class="d">Роллы, салаты, пиццы и твистеры вперемешку</div>
+          <div class="n">15 вопросов</div>
+        </div>
+      </div>
+      <div class="brand">
+        По меню магазина <a href="https://detskiydvorikrad.ru/magazin/folder/rolly" target="_blank">detskiydvorikrad.ru</a>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- STEP: Quiz -->
+  <div class="step" id="step-quiz">
+    <div class="card"><div class="card-in">
+      <div class="progress-wrap">
+        <div class="progress-row">
+          <span id="q-count">Вопрос 1 из 10</span>
+          <span id="q-ok">Верно: 0</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="p-fill"></div></div>
+      </div>
+      <div class="q-meta" id="q-section"></div>
+      <div class="dish">
+        <h2 id="d-name"></h2>
+        <div class="compo" id="d-compo"></div>
+        <span class="price" id="d-price"></span>
+      </div>
+      <div class="question-text" id="q-text">К какой категории относится блюдо?</div>
+      <div class="opts" id="opts"></div>
+      <div class="feedback" id="feedback"></div>
+      <div class="actions">
+        <button class="btn ghost" id="btn-quit">Выйти</button>
+        <button class="btn primary" id="btn-next" disabled>Далее</button>
+      </div>
+    </div></div>
+  </div>
+
+  <!-- STEP: Result -->
+  <div class="step" id="step-result">
+    <div class="card"><div class="card-in result-center">
+      <div class="q-meta" id="r-section"></div>
+      <div class="score-ring"><div class="inner"><span id="r-score">0</span><small>из <span id="r-total">0</span></small></div></div>
+      <div class="verdict" id="r-verdict"></div>
+      <div class="verdict-sub" id="r-sub"></div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="s-ok">0</div><div class="l">Верно</div></div>
+        <div class="stat"><div class="v" id="s-bad">0</div><div class="l">Ошибки</div></div>
+        <div class="stat"><div class="v" id="s-pct">0%</div><div class="l">Результат</div></div>
+      </div>
+      <div class="review-list" id="review"></div>
+      <div class="actions">
+        <button class="btn ghost" id="btn-retry">Пройти ещё раз</button>
+        <button class="btn primary" id="btn-home">К выбору темы</button>
+      </div>
+    </div></div>
+  </div>
+
+  <footer>Проверь себя: знаешь ли ты категории блюд из меню «Детский дворик».</footer>
+</div>
+
+<script>
+const DATA = [
+  // ===== РОЛЛЫ — ЗАПЕЧЕННЫЙ =====
+  {name:"Шик запеченный",compo:"нори, рис, сыр сливочный, авокадо, лосось, майонез, унаги соус, икра масаго",price:"499 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Лосось унаги XL запеченный",compo:"рис, нори, сливочный сыр, крабовый замес, тамаго, кунжут, лосось, унаги соус",price:"470 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Тюмень запеченный",compo:"рис, нори, сыр сливочный, угорь, лосось тар-тар, унаги соус, кунжут микс",price:"499 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Данто XL запеченный",compo:"рис, нори, сливочный сыр, крабовый замес, огурец, айсберг, креветка, окунь, спайси соус, медовый соус",price:"500 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Нежный курица запеченный",compo:"рис, нори, сыр сливочный, курица, айсберг, нежный замес, унаги соус",price:"380 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Караван запеченный ролл",compo:"рис, нори, сыр сливочный, огурец, авокадо, лосось, масаго, фирменный соус, унаги соус",price:"359 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Лосось спайс запеченный",compo:"рис, нори, краб, огурцы, кунжут микс, лосось тар-тар, унаги соус, лук зеленый",price:"490 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+  {name:"Курица спайси запеченный",compo:"рис, нори, сыр сливочный, курица, лук зеленый, масаго, замес манако, спайси соус",price:"435 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:0},
+
+  // ===== РОЛЛЫ — ТЕМПУРА =====
+  {name:"Лосось темпура",compo:"рис, нори, сыр сливочный, лосось, лук зеленый, панировка, яки соус",price:"470 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Калифорния темпура",compo:"рис, нори, крабовый замес, огурцы, масаго, кляр",price:"370 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Эби темпура",compo:"рис, нори, креветка, панировка, соус майонезный, унаги соус",price:"349 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Сяке темпура",compo:"рис, нори, лосось, панировка, соус майонезный, унаги соус",price:"450 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Осака Маки темпура",compo:"рис, нори, сливочный сыр, угорь, огурец, икра",price:"450 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Цезарь темпура",compo:"рис, нори, соус цезарь, куриная грудка, салат айсберг, помидор",price:"299 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Тортилья эби темпура",compo:"тортилья, сыр сливочный, креветка, помидор, айсберг, панировка, соус чили",price:"415 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+  {name:"Райком темпура",compo:"рис, нори, сыр сливочный, креветка, лук зеленый, помидор, панировка, спайси соус",price:"420 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:1},
+
+  // ===== РОЛЛЫ — ХОЛОДНЫЙ =====
+  {name:"Фитнес ролл",compo:"рис, нори, огурцы, перец болг, помидор, авокадо, айсберг",price:"328 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Хасамаки с лососем",compo:"нори, рис, сыр сливочный, лосось, огурец",price:"360 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Токио дуэт",compo:"нори, рис, сыр сливочный, огурец, лосось, икра масаго",price:"380 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Шик с лососем",compo:"нори, рис, сыр сливочный, лосось, авокадо, майонез, унаги соус",price:"449 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Королевская креветка XL",compo:"рис, нори, сливочный сыр, огурец, масаго, крабовый замес, тигровая креветка, унаги соус",price:"499 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Филадельфия эби ролл",compo:"рис, нори, сыр сливочный, огурец, креветка",price:"566 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Монторей ролл",compo:"рис, нори, сыр, огурец, авокадо, угорь, лук зел, кунжут, спайси соус",price:"420 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+  {name:"Пирамида ролл",compo:"рис, нори, сыр сливочный, лосось, огурец",price:"370 ₽",sec:"rolly",opts:["Запеченный","Темпура","Холодный"],correct:2},
+
+  // ===== САЛАТЫ — ХОЛОДНЫЙ =====
+  {name:"Цезарь холодный",compo:"пекинская капуста, черри, пармезан, стрипсы, соус цезарь, сухари",price:"390 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:0},
+  {name:"Салат овощной",compo:"пекинский салат, помидоры, огурцы, соус ореховый, шрирачи, лук зеленый",price:"299 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:0},
+  {name:"Донер боул",compo:"картофель айдахо, курица копченая, пекинский салат, помидор, огурец, соус майонезный, лук жареный",price:"390 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:0},
+
+  // ===== САЛАТЫ — ТЕПЛЫЙ =====
+  {name:"Теплый салат из баклажанов",compo:"баклажан, помидор, курица, кинза, сыр фета, сладкий чили соус",price:"460 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:1},
+  {name:"Прованс теплый салат",compo:"бекон, картошка по-деревенски, лист-микс, огурец, черри, куриное филе, сухарики, соус сладкий чили",price:"460 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:1},
+  {name:"С телятиной теплый салат",compo:"говяжья вырезка, баклажан, кабачок, перец болгарский, шампиньоны, крем бальзамик, кунжут",price:"550 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:1},
+  {name:"Морской теплый салат",compo:"кусочки красной рыбы, мидии, креветка, сливки, лист салата, сыр креметто, лимон",price:"600 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:1},
+  {name:"Цезарь теплый салат",compo:"лист-микс, соус цезарь, яйцо куриное, черри, пармезан, филе куриное",price:"470 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:1},
+
+  // ===== САЛАТЫ — СУШИ САЛАТ =====
+  {name:"Салат чука",compo:"водоросли чука, водоросли вакаме, кунжут, лимон, ореховый соус",price:"269 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:2},
+  {name:"Мидии запеченные спайси",compo:"мидии, спайси соус, лимон",price:"450 ₽",sec:"salaty",opts:["Холодный салат","Теплый салат","Суши салат"],correct:2},
+
+  // ===== ПИЦЦЫ =====
+  {name:"Пицца Морская звезда",compo:"тесто, тигровая креветка, семга, сливочная основа, моцарелла, черри, маслины, лист салата",price:"950 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+  {name:"Сердце пицца",compo:"тесто, сливочный соус, груши, моцарелла, черри, курица копченая, лист салата",price:"720 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+  {name:"Пицца четыре сезона",compo:"итальянское тесто, соус пицца, моцарелла, пепперони, ветчина, курица, бекон, лук",price:"620 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+  {name:"Пицца Кальцоне",compo:"тесто, соус барбекю, салями, маринованный огурец, помидор, маслины, моцарелла",price:"610 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+  {name:"Хачапури",compo:"тесто, яйцо, сулугуни, майонез",price:"530 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+  {name:"Пицца Нежная",compo:"итальянское тесто, сливочный соус, моцарелла, шампиньоны, лук, ветчина, помидор, яйцо, пармезан",price:"590 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:0},
+
+  // ===== ТВИСТЕРЫ =====
+  {name:"Трристер классика",compo:"тортилья пшеничная, стрипсы, соус сырный, лист салата, помидор, огурец",price:"290 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:1},
+  {name:"Трристер Цезарь",compo:"тортилья пшеничная, стрипсы, соус сырный, лист салата, помидор, огурец, соус цезарь",price:"290 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:1},
+  {name:"Трристер филадельфия с мягким сыром",compo:"тортилья пшеничная, стрипсы, соус сырный, сыр мягкий, лист салата, помидор, огурец",price:"290 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:1},
+  {name:"Трристер сырный",compo:"тортилья сырная, стрипсы, соус сырный, лист салата, помидор, огурец, кетчуп",price:"290 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:1}
+];
+
+const SEC_LABEL = {
+  rolly:"Роллы",
+  salaty:"Салаты",
+  fast:"Пиццы и твистеры"
+};
+const COUNTS = { rolly:10, salaty:10, fast:10, mixed:15 };
+
+let quiz = [];
+let idx = 0;
+let correctCount = 0;
+let answers = [];
+
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [a[i],a[j]]=[a[j],a[i]];
+  }
+  return a;
+}
+
+function buildQuestions(sec){
+  let pool;
+  if(sec==="mixed"){
+    const rolly = DATA.filter(q=>q.sec==="rolly");
+    const salaty = DATA.filter(q=>q.sec==="salaty");
+    const fast = DATA.filter(q=>q.sec==="fast");
+    const need = COUNTS.mixed;
+    // balance ~ 6 rolls / 5 salads / 4 fast
+    const pickRoll = Math.min(6, rolly.length);
+    const pickSal = Math.min(5, salaty.length);
+    const pickFast = need - pickRoll - pickSal;
+    pool = shuffle(rolly).slice(0,pickRoll)
+      .concat(shuffle(salaty).slice(0,pickSal))
+      .concat(shuffle(fast).slice(0,pickFast));
+  } else {
+    pool = DATA.filter(q=>q.sec===sec);
+  }
+  pool = shuffle(pool).slice(0, COUNTS[sec] || pool.length);
+  return pool;
+}
+
+function show(stepId){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById(stepId).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function renderQuestion(){
+  const q = quiz[idx];
+  const ok = correctCount;
+  document.getElementById('q-count').textContent = `Вопрос ${idx+1} из ${quiz.length}`;
+  document.getElementById('q-ok').textContent = `Верно: ${ok}`;
+  document.getElementById('p-fill').style.width = ((idx)/quiz.length*100)+'%';
+  document.getElementById('q-section').textContent = q.sec==="fast" ? "Определи тип блюда" : SEC_LABEL[q.sec];
+  document.getElementById('d-name').textContent = q.name;
+  document.getElementById('d-compo').textContent = q.compo;
+  document.getElementById('d-price').textContent = q.price;
+  document.getElementById('q-text').textContent = q.opts[0].includes('салат')
+    ? "К какой категории относится салат?"
+    : (q.opts.length===2 ? "Что это за блюдо?" : "К какой категории относится ролл?");
+
+  const optBox = document.getElementById('opts');
+  optBox.innerHTML = '';
+  const labels = q.opts;
+  labels.forEach((label,i)=>{
+    const b=document.createElement('button');
+    b.className='opt';
+    b.innerHTML = `<span class="key">${String.fromCharCode(65+i)}</span><span>${label}</span>`;
+    b.onclick=()=>select(i,b);
+    optBox.appendChild(b);
+  });
+
+  const fb=document.getElementById('feedback');
+  fb.className='feedback'; fb.innerHTML='';
+  document.getElementById('btn-next').disabled = true;
+}
+
+function select(i, el){
+  // guard
+  const q = quiz[idx];
+  const buttons = [...document.querySelectorAll('#opts .opt')];
+  buttons.forEach(b=>b.classList.add('disabled'));
+  const fb=document.getElementById('feedback');
+  const isCorrect = i===q.correct;
+  if(isCorrect){
+    el.classList.add('correct');
+    correctCount++;
+    fb.className='feedback show good';
+    fb.innerHTML='✔ <b>Верно!</b> Это «'+q.opts[q.correct]+'».';
+  } else {
+    el.classList.add('wrong');
+    buttons[q.correct].classList.add('correct');
+    fb.className='feedback show bad';
+    fb.innerHTML='✘ <b>Неверно.</b> Правильный ответ: «'+q.opts[q.correct]+'».';
+  }
+  answers.push({name:q.name, given:i, correct:q.correct, opts:q.opts});
+  document.getElementById('q-ok').textContent = `Верно: ${correctCount}`;
+  document.getElementById('p-fill').style.width = ((idx+1)/quiz.length*100)+'%';
+  document.getElementById('btn-next').disabled = false;
+}
+
+function finish(){
+  const total = quiz.length;
+  const pct = Math.round(correctCount/total*100);
+  document.getElementById('r-section').textContent = currentSec==="mixed" ? "Смешанный тест" : SEC_LABEL[currentSec];
+  document.getElementById('r-score').textContent = correctCount;
+  document.getElementById('r-total').textContent = total;
+  document.getElementById('s-ok').textContent = correctCount;
+  document.getElementById('s-bad').textContent = total-correctCount;
+  document.getElementById('s-pct').textContent = pct+'%';
+
+  let verdict, sub;
+  if(pct===100){verdict="🏆 Идеально!";sub="Ты настоящий знаток меню!";}
+  else if(pct>=80){verdict="🔥 Отлично!";sub="Отличное знание блюд!";}
+  else if(pct>=60){verdict="👍 Хорошо";sub="Неплохо, но есть над чем поработать.";}
+  else if(pct>=40){verdict="🙂 Нормально";sub="Загляни в меню ещё раз и попробуй снова.";}
+  else {verdict="📖 Стоит подучить";sub="Вернись к меню и повтори категории.";}
+  document.getElementById('r-verdict').textContent=verdict;
+  document.getElementById('r-sub').textContent=sub;
+
+  const rev=document.getElementById('review');
+  rev.classList.add('show');
+  rev.innerHTML='<h3>Разбор ошибок</h3>';
+  answers.forEach(a=>{
+    const ok = a.given===a.correct;
+    const row=document.createElement('div');
+    row.className='rv';
+    const st = ok ? 'ok' : 'no';
+    const mark = ok ? '✓' : '✕';
+    row.innerHTML=`<div class="st ${st}">${mark}</div><div><div class="nm">${a.name}</div><div class="ans">Твой ответ: ${a.opts[a.given]}${ok?'':' · Правильно: '+a.opts[a.correct]}</div></div>`;
+    rev.appendChild(row);
+  });
+
+  document.getElementById('btn-retry').onclick=()=>startQuiz(currentSec);
+  show('step-result');
+}
+
+function startQuiz(sec){
+  currentSec=sec;
+  answers=[];
+  correctCount=0;
+  idx=0;
+  quiz=buildQuestions(sec);
+  show('step-quiz');
+  renderQuestion();
+}
+
+let currentSec='rolly';
+
+document.querySelectorAll('.sec').forEach(el=>{
+  el.addEventListener('click',()=>startQuiz(el.dataset.sec));
+});
+
+document.getElementById('btn-next').addEventListener('click',()=>{
+  idx++;
+  if(idx<quiz.length){renderQuestion();}
+  else{finish();}
+});
+
+document.getElementById('btn-quit').addEventListener('click',()=>show('step-choose'));
+document.getElementById('btn-home').addEventListener('click',()=>show('step-choose'));
+</script>
+</body>
+</html>
