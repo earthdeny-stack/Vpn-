@@ -53,6 +53,15 @@
   .step{display:none}
   .step.active{display:block}
 
+  /* toggle */
+  .hint-toggle{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    margin:0 auto 18px;color:#fff;font-size:14px;cursor:pointer;user-select:none;
+    width:max-content;
+  }
+  .hint-toggle input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+  .hint-toggle small{color:#cfc9dd}
+
   /* Section chooser */
   .sec-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
   .sec{
@@ -67,6 +76,8 @@
   .sec .d{font-size:12.5px;color:var(--muted);margin-top:4px}
   .sec .n{display:inline-block;margin-top:10px;font-size:12px;font-weight:700;color:var(--brand);background:#fbe4db;padding:4px 10px;border-radius:20px}
   .sec.full{grid-column:1 / -1}
+  .sec.marathon{background:linear-gradient(160deg,#fff,#ffe9d6);border-color:#f7cda0}
+  .sec.marathon .n{background:#ffe0bd;color:#9a4b00}
   .brand{
     margin-top:20px;text-align:center;font-size:13px;color:#fff;
   }
@@ -82,12 +93,14 @@
   .dish{
     background:linear-gradient(160deg,#fff6f0,#fdeee7);
     border:1px solid #f6d9cd;border-radius:14px;
-    padding:16px 16px 14px;margin-bottom:16px;
+    padding:18px 16px 16px;margin-bottom:16px;text-align:center;
   }
-  .dish h2{font-size:22px;font-weight:800;color:#3c2f2b}
-  .dish .compo{font-size:13.5px;color:#7c6d66;margin-top:8px;line-height:1.5}
+  .dish .name-flag{display:inline-block;font-size:11px;font-weight:700;color:#a06a4b;background:#fff;border:1px solid #f0d0c2;border-radius:20px;padding:3px 10px;margin-bottom:12px}
+  .dish h2{font-size:26px;font-weight:800;color:#3c2f2b;line-height:1.2}
+  .dish .compo{font-size:13.5px;color:#7c6d66;margin-top:12px;line-height:1.5}
   .dish .price{display:inline-block;margin-top:10px;font-weight:800;color:var(--brand);background:#fff;border:1px solid #f0d0c2;padding:3px 12px;border-radius:20px;font-size:14px}
-  .question-text{font-size:16px;font-weight:700;margin-bottom:14px;color:var(--ink)}
+  .dish .hint-note{font-size:12px;color:#a06a4b;margin-top:12px;font-style:italic}
+  .question-text{font-size:16px;font-weight:700;margin-bottom:14px;color:var(--ink);text-align:center}
 
   .opts{display:grid;gap:10px}
   .opt{
@@ -116,6 +129,7 @@
   .feedback.show{display:block}
   .feedback.good{background:#e8f7ee;color:#1f6b45;border:1px solid #bfe6ce}
   .feedback.bad{background:#fdeaea;color:#8f3232;border:1px solid #f0c6c6}
+  .feedback .compo-line{display:block;margin-top:6px;color:var(--ink);font-size:13px;opacity:.85}
 
   .actions{display:flex;gap:10px;margin-top:18px}
   .btn{
@@ -142,7 +156,7 @@
   .stat .l{font-size:12px;color:var(--muted)}
 
   .review-list{text-align:left;margin-top:16px;border-top:1px solid #eee;padding-top:14px;display:none}
-  .review-list.show{display:block}
+  .review-list.show{display:block;max-height:360px;overflow-y:auto}
   .review-list h3{font-size:14px;margin-bottom:8px}
   .rv{display:flex;gap:10px;padding:9px 0;border-bottom:1px dashed #eee;font-size:13.5px}
   .rv .st{width:20px;height:20px;border-radius:50%;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff;margin-top:1px}
@@ -159,12 +173,16 @@
   <header>
     <div class="logo">🍣 Детский дворик <span>•</span> тест по блюдам</div>
     <h1>Знаток меню</h1>
-    <p>Определи, к какой категории относится каждое блюдо</p>
+    <p>Назвали блюдо — угадай, к какой категории оно относится</p>
   </header>
 
   <!-- STEP: Choose section -->
   <div class="step active" id="step-choose">
     <div class="card"><div class="card-in">
+      <label class="hint-toggle">
+        <input type="checkbox" id="hints"> Подсказки: показывать состав
+        <small>(выключи — как в реальном заказе)</small>
+      </label>
       <div class="sec-grid">
         <div class="sec" data-sec="rolly">
           <div class="em">🍣</div><div class="t">Роллы</div>
@@ -181,9 +199,14 @@
           <div class="d">Что это за блюдо?</div>
           <div class="n">10 вопросов</div>
         </div>
+        <div class="sec marathon full" data-sec="marathon">
+          <div class="em">🏁</div><div class="t">Марафон · весь ассортимент</div>
+          <div class="d">Все блюда меню подряд — роллы, салаты, пиццы, твистеры</div>
+          <div class="n" id="marathon-count">Все блюда</div>
+        </div>
         <div class="sec full" data-sec="mixed">
-          <div class="em">🎯</div><div class="t">Все блюда · смешанный тест</div>
-          <div class="d">Роллы, салаты, пиццы и твистеры вперемешку</div>
+          <div class="em">🎯</div><div class="t">Смешанный тест</div>
+          <div class="d">Случайные блюда из всех категорий вперемешку</div>
           <div class="n">15 вопросов</div>
         </div>
       </div>
@@ -205,9 +228,11 @@
       </div>
       <div class="q-meta" id="q-section"></div>
       <div class="dish">
+        <span class="name-flag" id="d-flag">Блюдо</span>
         <h2 id="d-name"></h2>
         <div class="compo" id="d-compo"></div>
         <span class="price" id="d-price"></span>
+        <div class="hint-note" id="d-hint"></div>
       </div>
       <div class="question-text" id="q-text">К какой категории относится блюдо?</div>
       <div class="opts" id="opts"></div>
@@ -239,7 +264,7 @@
     </div></div>
   </div>
 
-  <footer>Проверь себя: знаешь ли ты категории блюд из меню «Детский дворик».</footer>
+  <footer>Проверь себя: узнаёшь ли ты блюда по одному названию, как их называют гости.</footer>
 </div>
 
 <script>
@@ -305,17 +330,55 @@ const DATA = [
   {name:"Трристер сырный",compo:"тортилья сырная, стрипсы, соус сырный, лист салата, помидор, огурец, кетчуп",price:"290 ₽",sec:"fast",opts:["Пицца","Твистер"],correct:1}
 ];
 
+// Как блюдо звучит «устами гостя» — без приставки запеченный/темпура/холодный/пицца.
+// Так проверяется, что сотрудник знает категорию по одному названию.
+const SHORT = {
+  "Шик запеченный":"Шик",
+  "Лосось унаги XL запеченный":"Лосось унаги XL",
+  "Тюмень запеченный":"Тюмень",
+  "Данто XL запеченный":"Данто XL",
+  "Нежный курица запеченный":"Нежный курица",
+  "Караван запеченный ролл":"Караван",
+  "Лосось спайс запеченный":"Лосось спайс",
+  "Курица спайси запеченный":"Курица спайси",
+  "Лосось темпура":"Лосось",
+  "Калифорния темпура":"Калифорния",
+  "Эби темпура":"Эби",
+  "Сяке темпура":"Сяке",
+  "Осака Маки темпура":"Осака Маки",
+  "Цезарь темпура":"Цезарь",
+  "Тортилья эби темпура":"Тортилья эби",
+  "Райком темпура":"Райком",
+  "Фитнес ролл":"Фитнес",
+  "Хасамаки с лососем":"Хасамаки с лососем",
+  "Токио дуэт":"Токио дуэт",
+  "Шик с лососем":"Шик с лососем",
+  "Королевская креветка XL":"Королевская креветка XL",
+  "Филадельфия эби ролл":"Филадельфия эби",
+  "Монторей ролл":"Монторей",
+  "Пирамида ролл":"Пирамида",
+  "Пицца Морская звезда":"Морская звезда",
+  "Сердце пицца":"Сердце",
+  "Пицца четыре сезона":"Четыре сезона",
+  "Пицца Кальцоне":"Кальцоне",
+  "Пицца Нежная":"Нежная"
+};
+
 const SEC_LABEL = {
   rolly:"Роллы",
   salaty:"Салаты",
-  fast:"Пиццы и твистеры"
+  fast:"Пиццы и твистеры",
+  marathon:"Марафон · весь ассортимент",
+  mixed:"Смешанный тест"
 };
-const COUNTS = { rolly:10, salaty:10, fast:10, mixed:15 };
+const COUNTS = { rolly:10, salaty:10, fast:10, mixed:15, marathon:DATA.length };
 
 let quiz = [];
 let idx = 0;
 let correctCount = 0;
 let answers = [];
+let showHints = false;
+let currentSec = 'rolly';
 
 function shuffle(arr){
   const a = arr.slice();
@@ -328,15 +391,15 @@ function shuffle(arr){
 
 function buildQuestions(sec){
   let pool;
-  if(sec==="mixed"){
+  if(sec==="marathon"){
+    pool = DATA.slice(); // весь ассортимент
+  } else if(sec==="mixed"){
     const rolly = DATA.filter(q=>q.sec==="rolly");
     const salaty = DATA.filter(q=>q.sec==="salaty");
     const fast = DATA.filter(q=>q.sec==="fast");
-    const need = COUNTS.mixed;
-    // balance ~ 6 rolls / 5 salads / 4 fast
     const pickRoll = Math.min(6, rolly.length);
     const pickSal = Math.min(5, salaty.length);
-    const pickFast = need - pickRoll - pickSal;
+    const pickFast = COUNTS.mixed - pickRoll - pickSal;
     pool = shuffle(rolly).slice(0,pickRoll)
       .concat(shuffle(salaty).slice(0,pickSal))
       .concat(shuffle(fast).slice(0,pickFast));
@@ -347,6 +410,11 @@ function buildQuestions(sec){
   return pool;
 }
 
+function guestName(q){
+  if(!showHints){ return SHORT[q.name] || q.name; }
+  return q.name;
+}
+
 function show(stepId){
   document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
   document.getElementById(stepId).classList.add('active');
@@ -355,22 +423,46 @@ function show(stepId){
 
 function renderQuestion(){
   const q = quiz[idx];
-  const ok = correctCount;
   document.getElementById('q-count').textContent = `Вопрос ${idx+1} из ${quiz.length}`;
-  document.getElementById('q-ok').textContent = `Верно: ${ok}`;
+  document.getElementById('q-ok').textContent = `Верно: ${correctCount}`;
   document.getElementById('p-fill').style.width = ((idx)/quiz.length*100)+'%';
-  document.getElementById('q-section').textContent = q.sec==="fast" ? "Определи тип блюда" : SEC_LABEL[q.sec];
-  document.getElementById('d-name').textContent = q.name;
-  document.getElementById('d-compo').textContent = q.compo;
-  document.getElementById('d-price').textContent = q.price;
+
+  const section = q.sec==="fast"
+    ? (showHints ? "Пиццы и твистеры" : "Что это за блюдо?")
+    : SEC_LABEL[q.sec];
+  document.getElementById('q-section').textContent = section;
+
+  // Название
+  document.getElementById('d-name').textContent = guestName(q);
+  document.getElementById('d-flag').textContent = (q.sec==="rolly" ? "Ролл" : q.sec==="salaty" ? "Салат" : "Блюдо");
+  document.getElementById('d-flag').style.display = '';
+
+  // Подсказки
+  const compo = document.getElementById('d-compo');
+  const price = document.getElementById('d-price');
+  const hint = document.getElementById('d-hint');
+  if(showHints){
+    compo.textContent = q.compo;
+    compo.style.display = 'block';
+    price.textContent = q.price;
+    price.style.display = 'inline-block';
+    hint.style.display = 'none';
+  } else {
+    compo.textContent = '';
+    compo.style.display = 'none';
+    price.textContent = '';
+    price.style.display = 'none';
+    hint.textContent = 'Гость назвал блюдо · определи категорию';
+    hint.style.display = 'block';
+  }
+
   document.getElementById('q-text').textContent = q.opts[0].includes('салат')
     ? "К какой категории относится салат?"
     : (q.opts.length===2 ? "Что это за блюдо?" : "К какой категории относится ролл?");
 
   const optBox = document.getElementById('opts');
   optBox.innerHTML = '';
-  const labels = q.opts;
-  labels.forEach((label,i)=>{
+  q.opts.forEach((label,i)=>{
     const b=document.createElement('button');
     b.className='opt';
     b.innerHTML = `<span class="key">${String.fromCharCode(65+i)}</span><span>${label}</span>`;
@@ -384,7 +476,6 @@ function renderQuestion(){
 }
 
 function select(i, el){
-  // guard
   const q = quiz[idx];
   const buttons = [...document.querySelectorAll('#opts .opt')];
   buttons.forEach(b=>b.classList.add('disabled'));
@@ -401,7 +492,9 @@ function select(i, el){
     fb.className='feedback show bad';
     fb.innerHTML='✘ <b>Неверно.</b> Правильный ответ: «'+q.opts[q.correct]+'».';
   }
-  answers.push({name:q.name, given:i, correct:q.correct, opts:q.opts});
+  // обучающая подсказка: состав показываем после ответа
+  fb.innerHTML += `<span class="compo-line"><b>${SHORT[q.name]||q.name}</b> · ${q.compo} · ${q.price}</span>`;
+  answers.push({name:SHORT[q.name]||q.name, given:i, correct:q.correct, opts:q.opts});
   document.getElementById('q-ok').textContent = `Верно: ${correctCount}`;
   document.getElementById('p-fill').style.width = ((idx+1)/quiz.length*100)+'%';
   document.getElementById('btn-next').disabled = false;
@@ -410,7 +503,7 @@ function select(i, el){
 function finish(){
   const total = quiz.length;
   const pct = Math.round(correctCount/total*100);
-  document.getElementById('r-section').textContent = currentSec==="mixed" ? "Смешанный тест" : SEC_LABEL[currentSec];
+  document.getElementById('r-section').textContent = SEC_LABEL[currentSec];
   document.getElementById('r-score').textContent = correctCount;
   document.getElementById('r-total').textContent = total;
   document.getElementById('s-ok').textContent = correctCount;
@@ -428,7 +521,7 @@ function finish(){
 
   const rev=document.getElementById('review');
   rev.classList.add('show');
-  rev.innerHTML='<h3>Разбор ошибок</h3>';
+  rev.innerHTML='<h3>Разбор ответов</h3>';
   answers.forEach(a=>{
     const ok = a.given===a.correct;
     const row=document.createElement('div');
@@ -453,18 +546,21 @@ function startQuiz(sec){
   renderQuestion();
 }
 
-let currentSec='rolly';
-
 document.querySelectorAll('.sec').forEach(el=>{
   el.addEventListener('click',()=>startQuiz(el.dataset.sec));
 });
+document.getElementById('hints').addEventListener('change',e=>{
+  showHints = e.target.checked;
+  document.querySelector('.hint-toggle small').textContent = showHints
+    ? '(состав виден — легче)' : '(выключи — как в реальном заказе)';
+});
+document.getElementById('marathon-count').textContent = DATA.length + ' блюд';
 
 document.getElementById('btn-next').addEventListener('click',()=>{
   idx++;
   if(idx<quiz.length){renderQuestion();}
   else{finish();}
 });
-
 document.getElementById('btn-quit').addEventListener('click',()=>show('step-choose'));
 document.getElementById('btn-home').addEventListener('click',()=>show('step-choose'));
 </script>
