@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Тест по составу европейских блюд</title>
+<style>
+  :root{
+    --bg:#f6f1e7;
+    --card:#ffffff;
+    --ink:#2b2118;
+    --muted:#8a7a6a;
+    --accent:#b45309;
+    --accent2:#7c3aed;
+    --good:#16a34a;
+    --bad:#dc2626;
+    --line:#eadfce;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background:
+      radial-gradient(1200px 600px at 80% -10%, #f3e5c9, transparent 60%),
+      radial-gradient(900px 500px at -10% 110%, #e9dcf0, transparent 55%),
+      var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+  }
+  .wrap{width:100%;max-width:680px}
+  header{text-align:center;margin-bottom:22px}
+  .kicker{
+    display:inline-block;
+    font-size:12px;letter-spacing:.16em;text-transform:uppercase;
+    color:var(--accent);font-weight:700;margin-bottom:8px;
+  }
+  h1{font-size:clamp(24px,4.5vw,34px);line-height:1.15;font-weight:800}
+  .sub{color:var(--muted);margin-top:8px;font-size:15px}
+
+  .card{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    box-shadow:0 18px 40px -20px rgba(90,60,20,.25);
+    padding:26px;
+  }
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px;gap:12px}
+  .progress{flex:1;height:8px;background:#efe6d6;border-radius:99px;overflow:hidden}
+  .progress > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));width:0;transition:width .35s ease;border-radius:99px}
+  .counter{font-weight:700;color:var(--accent);white-space:nowrap;font-size:14px}
+
+  .qnum{font-size:13px;color:var(--muted);font-weight:600;letter-spacing:.05em;margin-bottom:6px}
+  .question{font-size:clamp(19px,3.4vw,24px);font-weight:700;line-height:1.3;margin-bottom:20px}
+
+  .options{display:flex;flex-direction:column;gap:11px}
+  .opt{
+    display:flex;align-items:center;gap:12px;
+    padding:14px 16px;
+    border:2px solid var(--line);
+    border-radius:13px;
+    background:#fffdf9;
+    cursor:pointer;
+    font-size:16px;
+    transition:transform .12s ease, border-color .12s ease, background .12s ease;
+    text-align:left;
+    width:100%;
+    font-family:inherit;color:inherit;
+  }
+  .opt:hover{transform:translateY(-1px);border-color:#d8c5a5}
+  .opt .letter{
+    flex:0 0 auto;width:30px;height:30px;border-radius:9px;
+    display:grid;place-items:center;font-weight:700;font-size:14px;
+    background:#f4ebdb;color:var(--accent);
+  }
+  .opt.correct{border-color:var(--good);background:#f0fdf4}
+  .opt.correct .letter{background:var(--good);color:#fff}
+  .opt.wrong{border-color:var(--bad);background:#fef2f2}
+  .opt.wrong .letter{background:var(--bad);color:#fff}
+  .opt:disabled{cursor:default}
+  .opt:disabled:hover{transform:none}
+  .opt.dim{opacity:.55}
+
+  .feedback{margin-top:18px;padding:14px 16px;border-radius:12px;font-size:15px;line-height:1.45;display:none}
+  .feedback.show{display:block}
+  .feedback.good{background:#f0fdf4;border:1px solid #bbf7d0;color:#14532d}
+  .feedback.bad{background:#fef2f2;border:1px solid #fecaca;color:#7f1d1d}
+  .feedback .extra{color:var(--muted);font-size:13.5px;margin-top:6px}
+
+  .actions{margin-top:20px;display:flex;justify-content:flex-end}
+  .btn{
+    border:none;border-radius:12px;padding:13px 24px;
+    font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));
+    color:#fff;box-shadow:0 8px 18px -8px rgba(124,58,237,.6);
+    transition:transform .12s ease, opacity .12s ease;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+  .btn.ghost{background:#f1e9da;color:var(--accent);box-shadow:none}
+
+  /* result */
+  .result{text-align:center}
+  .emoji{font-size:52px;line-height:1;margin-bottom:10px}
+  .score-num{font-size:46px;font-weight:800}
+  .score-num small{font-size:22px;color:var(--muted);font-weight:600}
+  .verdict{font-size:20px;font-weight:700;margin:10px 0 4px}
+  .verdict-sub{color:var(--muted);margin-bottom:18px;font-size:15px}
+  .chart{height:12px;background:#efe6d6;border-radius:99px;overflow:hidden;margin:16px auto 6px;max-width:420px}
+  .chart > span{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px}
+  .review{margin-top:20px;text-align:left;max-height:300px;overflow:auto;border-top:1px solid var(--line);padding-top:10px}
+  .review .r{display:flex;gap:10px;padding:9px 4px;border-bottom:1px dashed var(--line);font-size:14px}
+  .review .r .ico{flex:0 0 auto}
+  .review .r b{display:block}
+  .review .r .ans{color:var(--muted);font-size:13px;margin-top:2px}
+  .review .r.bad b{color:var(--bad)}
+  .review .r.good b{color:var(--good)}
+
+  .foot{margin-top:18px;text-align:center;color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <span class="kicker">Европейская кухня · состав блюд</span>
+      <h1>Из чего это приготовлено?</h1>
+      <div class="sub">Тест по ингредиентам 14 блюд из меню европейской кухни</div>
+    </header>
+
+    <div class="card" id="app"></div>
+    <div class="foot">Выбери ответ — узнаешь, насколько хорошо разбираешься в составе блюд.</div>
+  </div>
+
+<script>
+const QUESTIONS = [
+  {
+    q: "Какой вид пасты используется в блюде «Red Evil»?",
+    options: ["Пене", "Фарфале", "Фетучини", "Спагетти"],
+    answer: 0,
+    extra: "Red Evil — это пене с говядиной, чили, черри и пармезаном."
+  },
+  {
+    q: "Что служит основой «Бараньих рёбер по-персидски»?",
+    options: ["Корейка ягнёнка", "Говяжья вырезка", "Свиная корейка", "Куриное филе"],
+    answer: 0,
+    extra: "Подаются с помидором, шампиньонами, моцареллой и микс-салатом."
+  },
+  {
+    q: "Какой гарнир подаётся к «Бефстроганов из говядины»?",
+    options: ["Картофель по-деревенски", "Рис", "Фарфале", "Овощи-гриль"],
+    answer: 0,
+    extra: "В составе: говяжья вырезка, маринованный огурец, лук, шампиньоны, сливки."
+  },
+  {
+    q: "Какой соус входит в состав всех трёх «Брошетов» (из сёмги, куриный, свиной)?",
+    options: ["Соус унаги", "Крем бальзамик", "Соевый соус", "Соус терияки"],
+    answer: 0,
+    extra: "Все брошеты также объединяют: огурец, кунжут, лист салата и паприка."
+  },
+  {
+    q: "Какой ингредиент НЕ входит в состав «Брошета из сёмги»?",
+    options: ["Говядина", "Кунжут", "Лист салата", "Паприка"],
+    answer: 0,
+    extra: "Брошет из сёмги: филе красной рыбы, огурец, кунжут, соус унаги, салат, паприка."
+  },
+  {
+    q: "Какая рыба используется в блюде «Дорадо По-Гречески»?",
+    options: ["Дорадо", "Сибас", "Сёмга", "Треска"],
+    answer: 0,
+    extra: "Дополняют болгарский перец, красный лук, кабачки, шампиньоны и крем бальзамик."
+  },
+  {
+    q: "Какой необычный фрукт есть в «Медальонах из свинины»?",
+    options: ["Яблоко", "Груша", "Ананас", "Чернослив"],
+    answer: 0,
+    extra: "Свиная вырезка, бекон, яблоко, сливки и грибы — вкусное сочетание."
+  },
+  {
+    q: "Какая зелень входит в состав «Норвежского стейка»?",
+    options: ["Шпинат", "Руккола", "Петрушка", "Укроп"],
+    answer: 0,
+    extra: "Стейк готовят из филе красной рыбы со шпинатом, сливками и лимоном."
+  },
+  {
+    q: "Какой вид пасты используется в «Паста Карбонара»?",
+    options: ["Фетучини", "Пене", "Фарфале", "Тальятелле"],
+    answer: 0,
+    extra: "Классика здесь — фетучини с беконом, желтком, сливками и пармезаном."
+  },
+  {
+    q: "Какая часть яйца используется в «Паста Карбонара»?",
+    options: ["Желток", "Белок", "Целое яйцо", "Перепелиное яйцо"],
+    answer: 0,
+    extra: "Именно желток даёт карбонаре её нежный кремовый вкус."
+  },
+  {
+    q: "Какой морепродукт входит в состав «Пасты Тайской»?",
+    options: ["Креветка", "Мидии", "Кальмар", "Морской гребешок"],
+    answer: 0,
+    extra: "Также: морковь, зелёный лук, болгарский перец, сливки и сладкий чили."
+  },
+  {
+    q: "Какой вид пасты используется в «Пасте Фарфале с курицей»?",
+    options: ["Фарфале", "Пене", "Фетучини", "Спагетти"],
+    answer: 0,
+    extra: "«Фарфале» переводится как «бабочки» — по форме макарон."
+  },
+  {
+    q: "Какая горчица входит в состав блюда «Пряный Чикен»?",
+    options: ["Дижонская", "Русская", "Баварская", "Английская"],
+    answer: 0,
+    extra: "Куриное филе с рисом, горошком, кукурузой и сливками под дижонской горчицей."
+  },
+  {
+    q: "Какая рыба используется в блюде «Сибас Джульетта»?",
+    options: ["Сибас", "Дорадо", "Сёмга", "Лосось"],
+    answer: 0,
+    extra: "Сибас с шампиньонами, моцареллой, лимоном, черри и огурцом."
+  },
+  {
+    q: "Какой ингредиент объединяет «Пасту Тайскую» и все «Брошеты»?",
+    options: ["Кунжут", "Пармезан", "Бекон", "Горошек"],
+    answer: 0,
+    extra: "Кунжут встречается и в тайской пасте, и в каждом из брошетов."
+  }
+];
+
+const app = document.getElementById("app");
+let current = 0, score = 0, picked = null, answered = false;
+const answersLog = [];
+
+function shuffle(a){
+  const arr = a.slice();
+  for(let i = arr.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// shuffle option order once per question at load
+const order = QUESTIONS.map((q, qi) => {
+  const idx = shuffle(q.options.map((_, i) => i));
+  return { idx, answerPos: idx.indexOf(q.answer) };
+});
+
+function render(){
+  const q = QUESTIONS[current];
+  const ord = order[current].idx;
+  const total = QUESTIONS.length;
+  app.innerHTML = `
+    <div class="topbar">
+      <div class="progress"><span style="width:${(current / total) * 100}%"></span></div>
+      <div class="counter">${current + 1} / ${total}</div>
+    </div>
+    <div class="qnum">Вопрос ${current + 1}</div>
+    <div class="question">${q.q}</div>
+    <div class="options" id="opts">
+      ${ord.map((optIdx, pos) => `
+        <button class="opt" data-pos="${pos}">
+          <span class="letter">${String.fromCharCode(65 + pos)}</span>
+          <span>${q.options[optIdx]}</span>
+        </button>`).join("")}
+    </div>
+    <div class="feedback" id="fb"></div>
+    <div class="actions">
+      <button class="btn" id="next" ${answered ? "" : "disabled"}>${current === total - 1 ? "Показать результат" : "Далее →"}</button>
+    </div>`;
+
+  document.getElementById("opts").addEventListener("click", onPick);
+  document.getElementById("next").addEventListener("click", onNext);
+}
+
+function onPick(e){
+  const btn = e.target.closest(".opt");
+  if(!btn || answered) return;
+  const pos = +btn.dataset.pos;
+  answered = true;
+  picked = pos;
+  const correct = order[current].answerPos === pos;
+
+  const fb = document.getElementById("fb");
+  const q = QUESTIONS[current];
+  if(correct){
+    score++;
+    fb.className = "feedback show good";
+    fb.innerHTML = `✅ Верно! ${q.extra}`;
+  } else {
+    fb.className = "feedback show bad";
+    fb.innerHTML = `❌ Неверно. Правильный ответ: <b>${q.options[q.answer]}</b>.<div class="extra">${q.extra}</div>`;
+  }
+  answersLog.push({ q: q.q, correct, correctAns: q.options[q.answer] });
+
+  document.querySelectorAll(".opt").forEach((b, i) => {
+    b.disabled = true;
+    if(i === order[current].answerPos) b.classList.add("correct");
+    else if(i === picked) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  document.getElementById("next").disabled = false;
+}
+
+function onNext(){
+  if(current < QUESTIONS.length - 1){
+    current++;
+    answered = false; picked = null;
+    render();
+  } else {
+    showResult();
+  }
+}
+
+function showResult(){
+  const total = QUESTIONS.length;
+  const pct = Math.round(score / total * 100);
+  let emoji, verdict, sub;
+  if(pct === 100){ emoji = "🏆"; verdict = "Шеф-повар!"; sub = "Ты знаешь состав каждого блюда до последнего ингредиента."; }
+  else if(pct >= 80){ emoji = "👨‍🍳"; verdict = "Отличный результат!"; sub = "Почти безошибочно — так держать."; }
+  else if(pct >= 60){ emoji = "🍽️"; verdict = "Неплохо!"; sub = "Ты явно знаком с меню, но есть что подтянуть."; }
+  else if(pct >= 40){ emoji = "🥄"; verdict = "Есть куда расти"; sub = "Загляни в состав блюд и попробуй ещё раз."; }
+  else { emoji = "👀"; verdict = "Стоит поизучать меню"; sub = "Ничего страшного — повторим и запомним."; }
+
+  app.innerHTML = `
+    <div class="result">
+      <div class="emoji">${emoji}</div>
+      <div class="score-num">${score}<small> / ${total}</small></div>
+      <div class="chart"><span style="width:${pct}%"></span></div>
+      <div class="verdict">${verdict}</div>
+      <div class="verdict-sub">${sub}</div>
+      <div class="review">
+        ${answersLog.map((a, i) => `
+          <div class="r ${a.correct ? "good" : "bad"}">
+            <div class="ico">${a.correct ? "✅" : "❌"}</div>
+            <div><b>${a.q}</b><div class="ans">Правильный ответ: ${a.correctAns}</div></div>
+          </div>`).join("")}
+      </div>
+      <div class="actions" style="justify-content:center;gap:12px">
+        <button class="btn" id="again">Пройти ещё раз 🔄</button>
+      </div>
+    </div>`;
+  document.getElementById("again").addEventListener("click", () => {
+    current = 0; score = 0; answered = false; picked = null; answersLog.length = 0;
+    render();
+  });
+}
+
+render();
+</script>
+</body>
+</html>
